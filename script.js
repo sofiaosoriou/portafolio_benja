@@ -108,19 +108,30 @@ function updateMusicBtn() {
   }
 }
 
+/* Asigna src a los videos locales — solo codifica # que rompe la URL como fragmento */
+document.querySelectorAll('video[data-localvideo]').forEach(function(v) {
+  var name = v.getAttribute('data-localvideo').replace(/#/g, '%23');
+  v.setAttribute('src', 'assets/' + name);
+});
+
 if (bgAudio) {
-  bgAudio.volume = 0.55;
-  bgAudio.muted = true;
+  bgAudio.volume = 0.45;
+  /* Intenta reproducir con sonido; si el navegador lo bloquea, arranca silenciado
+     y desactiva el mute en el primer clic del usuario */
+  bgAudio.muted = false;
   bgAudio.play().catch(function() {
-    var startOnInteraction = function() {
-      bgAudio.play().catch(function() {});
-      document.removeEventListener('click', startOnInteraction);
-      document.removeEventListener('scroll', startOnInteraction);
-      document.removeEventListener('touchstart', startOnInteraction);
-    };
-    document.addEventListener('click', startOnInteraction);
-    document.addEventListener('scroll', startOnInteraction);
-    document.addEventListener('touchstart', startOnInteraction);
+    bgAudio.muted = true;
+    bgAudio.play().catch(function() {});
+    bgMuted = true;
+    updateMusicBtn();
+    document.addEventListener('click', function unmute() {
+      bgAudio.muted = false;
+      bgAudio.volume = 0.45;
+      if (bgAudio.paused) bgAudio.play().catch(function() {});
+      bgMuted = false;
+      updateMusicBtn();
+      document.removeEventListener('click', unmute);
+    });
   });
 }
 
@@ -130,7 +141,7 @@ if (musicBtn) {
     if (!bgAudio) return;
     if (bgMuted) {
       bgAudio.muted = false;
-      bgAudio.volume = 0.55;
+      bgAudio.volume = 0.45;
       if (bgAudio.paused) bgAudio.play().catch(function() {});
       bgMuted = false;
     } else {
